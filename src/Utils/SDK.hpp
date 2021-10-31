@@ -343,7 +343,8 @@ struct CUserCmd {
 
 struct CMoveData {
 	bool m_bFirstRunOfFunctions : 1;  // 0
-	bool m_bGameCodeMovedPlayer : 1;  // 2
+	bool m_bGameCodeMovedPlayer : 1; 
+	bool m_bNoAirControl : 1;
 	void *m_nPlayerHandle;            // 4
 	int m_nImpulseCommand;            // 8
 	QAngle m_vecViewAngles;           // 12, 16, 20
@@ -365,6 +366,7 @@ struct CMoveData {
 	float m_flConstraintRadius;       // 140
 	float m_flConstraintWidth;        // 144
 	float m_flConstraintSpeedFactor;  // 148
+	bool m_bConstraintPastRadius;
 	Vector m_vecAbsOrigin;            // 152
 };
 
@@ -1329,3 +1331,20 @@ class ILoggingListener {
 public:
 	virtual void Log(const LoggingContext *ctx, const char *msg) = 0;
 };
+
+struct CViewVectors {
+	Vector m_vView;
+
+	Vector m_vHullMin;
+	Vector m_vHullMax;
+
+	Vector m_vDuckHullMin;
+	Vector m_vDuckHullMax;
+	Vector m_vDuckView;
+
+	Vector m_vObsHullMin;
+	Vector m_vObsHullMax;
+
+	Vector m_vDeadViewHeight;
+};
+

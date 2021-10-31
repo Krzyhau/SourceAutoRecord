@@ -10,6 +10,7 @@
 #include "Features/Imitator.hpp"
 #include "Features/Listener.hpp"
 #include "Features/OffsetFinder.hpp"
+#include "Features/PlayerResizer.hpp"
 #include "Features/PlayerTrace.hpp"
 #include "Features/ReloadedFix.hpp"
 #include "Features/ReplaySystem/ReplayPlayer.hpp"

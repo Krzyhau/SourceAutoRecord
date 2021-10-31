@@ -29,7 +29,7 @@ Variable sar_cam_drive("sar_cam_drive", "1", 0, 1,
 
 Variable sar_cam_ortho("sar_cam_ortho", "0", 0, 1, "Enables or disables camera orthographic projection");
 Variable sar_cam_ortho_scale("sar_cam_ortho_scale", "1", 0.001, "Changes the scale of orthographic projection (how many units per pixel)");
-Variable sar_cam_ortho_nearz("sar_cam_ortho_nearz", "1", -10000, 10000, "Changes the near Z plane of orthographic projection.");
+Variable sar_cam_nearz("sar_cam_nearz", "7", -10000, 10000, "Changes the near Z plane of camera.");
 
 Variable cl_skip_player_render_in_main_view;
 Variable r_drawviewmodel;
@@ -218,6 +218,8 @@ CameraState Camera::InterpolateStates(float time) {
 
 //Overrides view.
 void Camera::OverrideView(CViewSetup *m_View) {
+	m_View->zNear = sar_cam_nearz.GetFloat();
+
 	if (timeOffsetRefreshRequested) {
 		timeOffset = engine->GetClientTime() - engine->demoplayer->GetTick() / 60.0f;
 		timeOffsetRefreshRequested = false;
@@ -408,8 +410,6 @@ void Camera::OverrideView(CViewSetup *m_View) {
 		m_View->m_OrthoLeft = -halfWidth;
 		m_View->m_OrthoBottom = halfHeight;
 		m_View->m_OrthoTop = -halfHeight;
-
-		m_View->zNear = sar_cam_ortho_nearz.GetFloat();
 	}
 }
 

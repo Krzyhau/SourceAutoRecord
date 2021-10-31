@@ -10,6 +10,7 @@
 #include "Features/Demo/DemoParser.hpp"
 #include "Features/Demo/NetworkGhostPlayer.hpp"
 #include "Features/NetMessage.hpp"
+#include "Features/PlayerResizer.hpp"
 #include "Features/Renderer.hpp"
 #include "Features/SegmentedTools.hpp"
 #include "Features/Session.hpp"
@@ -293,6 +294,7 @@ DETOUR(Engine::SetSignonState, int state, int count, void *unk) {
 		engine->GetTicks(host, server, client);
 		console->Print("CClientState::SetSignonState %d (host=%d server=%d client=%d)\n", state, host, server, client);
 	}
+	if (state == 1) playerResizer->UpdateHitboxes();
 	auto ret = Engine::SetSignonState(thisptr, state, count, unk);
 	session->Changed(state);
 	return ret;

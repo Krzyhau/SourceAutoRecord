@@ -12,6 +12,7 @@
 #include "Features/Hud/InputHud.hpp"
 #include "Features/NetMessage.hpp"
 #include "Features/OffsetFinder.hpp"
+#include "Features/PlayerResizer.hpp"
 #include "Features/ReloadedFix.hpp"
 #include "Features/Routing/EntityInspector.hpp"
 #include "Features/Routing/SeamshotFind.hpp"
@@ -120,7 +121,6 @@ float Server::GetCMTimer() {
 // CGameMovement::CheckJumpButton
 DETOUR_T(bool, Server::CheckJumpButton) {
 	auto jumped = false;
-
 	if (server->AllowsMovementChanges()) {
 		auto mv = *reinterpret_cast<CHLMoveData **>((uintptr_t)thisptr + Offsets::mv);
 
@@ -151,6 +151,7 @@ DETOUR_T(bool, Server::CheckJumpButton) {
 		++stat->steps->total;
 		stat->jumps->StartTrace(server->GetAbsOrigin(player));
 	}
+
 
 	return jumped;
 }
@@ -213,7 +214,10 @@ DETOUR(Server::ProcessMovement, void *player, CMoveData *move) {
 	inputHud.SetInputInfo(slot, move->m_nButtons, Vector(move->m_flSideMove, move->m_flForwardMove, move->m_flUpMove));
 	Event::Trigger<Event::PROCESS_MOVEMENT>({ slot, true });
 
-	return Server::ProcessMovement(thisptr, player, move);
+	Vector oldPos = move->m_vecAbsOrigin;
+	auto result = Server::ProcessMovement(thisptr, player, move);
+	playerResizer->OverrideMovement(move, oldPos);
+	return result;
 }
 
 ON_INIT {
@@ -601,6 +605,11 @@ bool Server::Init() {
 		this->IsRestoring = this->g_ServerGameDLL->Original<_IsRestoring>(Offsets::IsRestoring);
 
 		this->g_ServerGameDLL->Hook(Server::GameFrame_Hook, Server::GameFrame, Offsets::GameFrame);
+	}
+
+	if (auto g_ServerGameClients = Interface::Create(this->Name(), "ServerGameClients004")) {
+		void *GetMaxHumanPlayers = g_ServerGameClients->Original<void *>(19);
+		this->g_pGameRules = *((void ***)(((uint8_t *)GetMaxHumanPlayers + 2)));
 	}
 
 #ifdef _WIN32

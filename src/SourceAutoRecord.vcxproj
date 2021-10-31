@@ -168,6 +168,7 @@
     <ClCompile Include="Features\Imitator.cpp" />
     <ClCompile Include="Features\Listener.cpp" />
     <ClCompile Include="Features\OffsetFinder.cpp" />
+    <ClCompile Include="Features\PlayerResizer.cpp" />
     <ClCompile Include="Features\PlayerTrace.cpp" />
     <ClCompile Include="Features\ReloadedFix.cpp" />
     <ClCompile Include="Features\Routing\EntityInspector.cpp" />
@@ -348,6 +349,7 @@
     <ClInclude Include="Features\Imitator.hpp" />
     <ClInclude Include="Features\Listener.hpp" />
     <ClInclude Include="Features\OffsetFinder.hpp" />
+    <ClInclude Include="Features\PlayerResizer.hpp" />
     <ClInclude Include="Features\PlayerTrace.hpp" />
     <ClInclude Include="Features\ReloadedFix.hpp" />
     <ClInclude Include="Features\Routing\EntityInspector.hpp" />
