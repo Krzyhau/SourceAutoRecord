@@ -17,7 +17,6 @@ class Server : public Module {
 public:
 	Interface *g_GameMovement = nullptr;
 	Interface *g_ServerGameDLL = nullptr;
-	void **g_pGameRules = nullptr;
 
 	using _UTIL_PlayerByIndex = void *(__cdecl *)(int index);
 	using _GetAllServerClasses = ServerClass *(*)();

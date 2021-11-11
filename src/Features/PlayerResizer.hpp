@@ -10,6 +10,8 @@ private:
 	float oldGravity;
 
 public:
+	CViewVectors * g_defaultViewVectors;
+public:
 	PlayerResizer();
 	void ResizePlayer(Vector standHullSize, Vector duckHullSize, bool update = true);
 	void ScalePlayer(float size);

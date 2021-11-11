@@ -12,7 +12,6 @@ PlayerResizer::PlayerResizer(){
 	this->hasLoaded = true;
 
 	PlayerResizer::ResizePlayer({32, 32, 72}, {32, 32, 36}, false);
-
 }
 
 // generate view vectors out of given hull sizes
@@ -56,20 +55,16 @@ void PlayerResizer::UpdateHitboxes() {
 	if (!appliedCustomSize) return;
 
 	//updating global view vectors defying basically anything related to player hull creation
-	if (*server->g_pGameRules != nullptr) {
-
-		const int offset_GetViewVectors = 30;
-		CViewVectors *vec = Memory::VMT<CViewVectors *(__rescall *)(void *thisptr)>(*server->g_pGameRules, offset_GetViewVectors)(*server->g_pGameRules);
-
-		vec->m_vView = vectors.m_vView;
-		vec->m_vHullMin = vectors.m_vHullMin;
-		vec->m_vHullMax = vectors.m_vHullMax;
-		vec->m_vDuckHullMin = vectors.m_vDuckHullMin;
-		vec->m_vDuckHullMax = vectors.m_vDuckHullMax;
-		vec->m_vDuckView = vectors.m_vDuckView;
-		vec->m_vObsHullMin = vectors.m_vObsHullMin;
-		vec->m_vObsHullMax = vectors.m_vObsHullMax;
-		vec->m_vDeadViewHeight = vectors.m_vDeadViewHeight;
+	if (g_defaultViewVectors != nullptr) {
+		g_defaultViewVectors->m_vView = vectors.m_vView;
+		g_defaultViewVectors->m_vHullMin = vectors.m_vHullMin;
+		g_defaultViewVectors->m_vHullMax = vectors.m_vHullMax;
+		g_defaultViewVectors->m_vDuckHullMin = vectors.m_vDuckHullMin;
+		g_defaultViewVectors->m_vDuckHullMax = vectors.m_vDuckHullMax;
+		g_defaultViewVectors->m_vDuckView = vectors.m_vDuckView;
+		g_defaultViewVectors->m_vObsHullMin = vectors.m_vObsHullMin;
+		g_defaultViewVectors->m_vObsHullMax = vectors.m_vObsHullMax;
+		g_defaultViewVectors->m_vDeadViewHeight = vectors.m_vDeadViewHeight;
 	}
 
 	// updating hull variables stored in player data

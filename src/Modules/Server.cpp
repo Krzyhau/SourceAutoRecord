@@ -607,10 +607,9 @@ bool Server::Init() {
 		this->g_ServerGameDLL->Hook(Server::GameFrame_Hook, Server::GameFrame, Offsets::GameFrame);
 	}
 
-	if (auto g_ServerGameClients = Interface::Create(this->Name(), "ServerGameClients004")) {
-		void *GetMaxHumanPlayers = g_ServerGameClients->Original<void *>(19);
-		this->g_pGameRules = *((void ***)(((uint8_t *)GetMaxHumanPlayers + 2)));
-	}
+	//finding an offset for g_defaultViewVector.
+	playerResizer->g_defaultViewVectors = (CViewVectors*)((char*)Memory::Scan(server->Name(), "80 42 00 00 80 C1 00 00 80 C1 00 00 00 00", 0) - 10);
+	console->Print("g_defaultViewVectors: %08X", playerResizer->g_defaultViewVectors);
 
 #ifdef _WIN32
 	GlobalEntity_GetIndex = (int (*)(const char *))Memory::Scan(server->Name(), "55 8B EC 51 8B 45 08 50 8D 4D FC 51 B9 ? ? ? ? E8 ? ? ? ? 66 8B 55 FC B8 FF FF 00 00", 0);
