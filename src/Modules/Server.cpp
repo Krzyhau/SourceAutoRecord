@@ -632,6 +632,11 @@ bool Server::Init() {
 	Memory::UnProtect((void *)(insn_addr + 2), 1);
 	*(char *)(insn_addr + 2) = 0x5C;
 
+	//find the VerifyPortalPlacement function
+
+	VerifyPortalPlacement = (_VerifyPortalPlacement)Memory::Scan(server->Name(), "53 8B DC 83 EC 08 83 E4 F0 83 C4 04 55 8B 6B 04 89 6C 24 04 8B EC 81 EC 08 02 00 00 56 8B 73 0C", 0);
+	console->Print("VerifyPortalPlacement: %08X", (char*)VerifyPortalPlacement);
+
 	NetMessage::RegisterHandler(RESET_COOP_PROGRESS_MESSAGE_TYPE, &resetCoopProgress);
 
 	offsetFinder->ServerSide("CBasePlayer", "m_nWaterLevel", &Offsets::m_nWaterLevel);
