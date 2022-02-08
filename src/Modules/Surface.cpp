@@ -143,9 +143,19 @@ bool Surface::Init() {
 		this->FinishDrawing = Memory::Read<_FinishDrawing>(PaintTraverseEx + Offsets::FinishDrawing);
 
 		// finding m_FontAmalgams pointer from CMatSystemSurface::GetFontName
+#ifdef _WIN32
 		uintptr_t offsetFontManagerSingleton = *(uintptr_t *)((uintptr_t)this->GetFontName + 0x8);
-		uintptr_t offsetFontAmalgams = (uintptr_t)this->GetFontName + 0xC + offsetFontManagerSingleton + 0x1;
-		m_FontAmalgams = (CUtlVector<CFontAmalgam> *)*(void **)offsetFontAmalgams;
+		uintptr_t fontManagerSingletonAddr = (uintptr_t)this->GetFontName + 0xC + offsetFontManagerSingleton;
+		uintptr_t fontAmalgamsAddr = fontManagerSingletonAddr + 0x1;
+#else
+		uintptr_t offsetFontManagerSingleton = *(uintptr_t *)((uintptr_t)this->GetFontName + 0xF);
+		uintptr_t fontManagerSingletonAddr = (uintptr_t)this->GetFontName + 0xC + offsetFontManagerSingleton;
+		uintptr_t relOffset1 = *(uintptr_t *)(fontManagerSingletonAddr + 0x6);
+		uintptr_t relOffset2Offset = *(uintptr_t *)(fontManagerSingletonAddr + 0xC);
+		uintptr_t relOffset2 = *(uintptr_t *)((uintptr_t)Memory::GetModuleHandleByName(this->Name()) + relOffset2Offset);
+		uintptr_t fontAmalgamsAddr = (uintptr_t)this->matsurface->ThisPtr() + relOffset1 + relOffset2;
+#endif
+		m_FontAmalgams = (CUtlVector<CFontAmalgam> *)*(void **)fontAmalgamsAddr;
 	}
 
 	return this->hasLoaded = this->matsurface;
