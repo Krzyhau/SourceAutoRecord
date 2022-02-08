@@ -153,7 +153,7 @@ bool Surface::Init() {
 		uintptr_t relOffset1 = *(uintptr_t *)(fontManagerSingletonAddr + 0x6);
 		uintptr_t relOffset2Offset = *(uintptr_t *)(fontManagerSingletonAddr + 0xC);
 		uintptr_t relOffset2 = *(uintptr_t *)((uintptr_t)Memory::GetModuleHandleByName(this->Name()) + relOffset2Offset);
-		uintptr_t fontAmalgamsAddr = (uintptr_t)this->matsurface->ThisPtr() + relOffset1 + relOffset2;
+		uintptr_t fontAmalgamsAddr = fontManagerSingletonAddr + 0x5 + relOffset1 + relOffset2;
 #endif
 		m_FontAmalgams = (CUtlVector<CFontAmalgam> *)*(void **)fontAmalgamsAddr;
 	}
