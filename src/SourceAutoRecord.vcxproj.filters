@@ -448,6 +448,15 @@
     <ClCompile Include="Features\SeasonalASCII.cpp">
       <Filter>SourceAutoRecord\Features</Filter>
     </ClCompile>
+    <ClCompile Include="Features\Hud\HudPlus\Length.cpp">
+      <Filter>SourceAutoRecord\Features\Hud\HudPlus</Filter>
+    </ClCompile>
+    <ClCompile Include="Features\Hud\HudPlus\Element.cpp">
+      <Filter>SourceAutoRecord\Features\Hud\HudPlus</Filter>
+    </ClCompile>
+    <ClCompile Include="Features\Hud\HudPlus\MainContainer.cpp">
+      <Filter>SourceAutoRecord\Features\Hud\HudPlus</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\lib\minhook\buffer.h">
@@ -1128,6 +1137,15 @@
     <ClInclude Include="OffsetsData.hpp">
       <Filter>SourceAutoRecord</Filter>
     </ClInclude>
+    <ClInclude Include="Features\Hud\HudPlus\Length.hpp">
+      <Filter>SourceAutoRecord\Features\Hud\HudPlus</Filter>
+    </ClInclude>
+    <ClInclude Include="Features\Hud\HudPlus\Element.hpp">
+      <Filter>SourceAutoRecord\Features\Hud\HudPlus</Filter>
+    </ClInclude>
+    <ClInclude Include="Features\Hud\HudPlus\MainContainer.hpp">
+      <Filter>SourceAutoRecord\Features\Hud\HudPlus</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="SourceAutoRecord">
@@ -1189,6 +1207,9 @@
     </Filter>
     <Filter Include="lib\SFML\System">
       <UniqueIdentifier>{5c7739c9-9ec9-4029-8c83-4d03dd3f4637}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="SourceAutoRecord\Features\Hud\HudPlus">
+      <UniqueIdentifier>{443dee32-a1af-48ea-9305-5f155ba3748b}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
