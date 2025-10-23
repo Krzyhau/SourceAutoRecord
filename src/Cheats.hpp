@@ -10,6 +10,7 @@ public:
 	static void PatchBhop(int slot, void *player, CUserCmd *cmd);
 	static void AutoStrafe(int slot, void *player, CUserCmd *cmd);
 	static void EnsureSlopeBoost(const CHLMoveData *move, void *player, CGameTrace **tr);
+	static void EnsurePortalBumpedFromCorner(Vector &offset, const Vector &intersectionBumpDirection1, const Vector &intersectionBumpDirection2);
 	static void CheckFloorReportals();
 	static void CheckUICoopDots();
 	static void CheckAutoGrab();

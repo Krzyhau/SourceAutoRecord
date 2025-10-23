@@ -385,6 +385,11 @@ OFFSET_DEFAULT(say_callback_insn, 52, 55)
 OFFSET_DEFAULT(portalsThruPortals, 391, 388)
 OFFSET_DEFAULT(portalsThruPortalsValOn, 0x00, 0x82)
 
+OFFSET_DEFAULT(TracePortalCorner_angleTestIterations, 0xA24, 0x0) // TODO: Linux
+OFFSET_DEFAULT(TracePortalCorner_distanceTestIterations, 0x6F4, 0x0)
+OFFSET_DEFAULT(TracePortalCorner_distanceTestComparison, 0x7E7, 0x0)
+OFFSET_DEFAULT(TracePortalCorner_softBumpReset, 0xD31, 0x0)
+
 // clang-format off
 
 // Pathmatch
@@ -527,6 +532,8 @@ OFFSET_DEFAULT(Host_Say_from, 0x74, 0x84)
 OFFSET_DEFAULT(Host_Say_to, 0x70, 0x80)
 SIGSCAN_DEFAULT(TraceFirePortal, "53 8B DC 83 EC 08 83 E4 F0 83 C4 04 55 8B 6B 04 89 6C 24 04 8B EC 81 EC 38 07 00 00 56 57 8B F1",
                                  "55 89 E5 57 56 8D B5 F4 F8 FF FF 53 81 EC 30 07 00 00 8B 45 14 6A 00 8B 5D 0C FF 75 08 56 89 85 D0 F8 FF FF")
+SIGSCAN_DEFAULT(FindBumpVectorInCorner, "53 8B DC 83 EC 08 83 E4 F0 83 C4 04 55 8B 6B 04 89 6C 24 04 8B EC 81 EC A8 00 00 00 8B 43 14 8B 4B 1C", "") // TODO: LINUX
+SIGSCAN_DEFAULT(TracePortalCorner, "53 8B DC 83 EC 08 83 E4 F0 83 C4 04 55 8B 6B 04 89 6C 24 04 8B EC 81 EC 58 02 00 00 8B 43 10 F3 0F 10 00", "") // TODO: LINUX
 SIGSCAN_DEFAULT(FindPortal, "55 8B EC 0F B6 45 08 8D 0C 80 03 C9 53 8B 9C 09 ? ? ? ? 03 C9 56 57 85 DB 74 3C 8B B9 ? ? ? ? 33 C0 33 F6 EB 08",
                             "55 57 56 53 83 EC 2C 8B 44 24 40 8B 74 24 48 8B 7C 24 44 89 44 24 14 0F B6 C0 8D 04 80 89 74 24 0C C1 E0 02")
 SIGSCAN_DEFAULT(ViewPunch, "55 8B EC A1 ? ? ? ? 83 EC 0C 83 78 30 00 56 8B F1 0F 85 ? ? ? ? 8B 16 8B 82 00 05 00 00 FF D0 84 C0 0F 85 ? ? ? ? 8B 45 08 F3 0F 10 1D ? ? ? ? F3 0F 10 00",

@@ -47,6 +47,7 @@ Variable sar_show_entinp("sar_show_entinp", "0", "Print all entity inputs to con
 Variable sar_force_qc("sar_force_qc", "0", 0, 1, "When ducking, forces view offset to always be at standing height. Requires sv_cheats to work.\n");
 Variable sar_patch_bhop("sar_patch_bhop", "0", 0, 1, "Patches bhop by limiting wish direction if your velocity is too high.\n");
 Variable sar_patch_cfg("sar_patch_cfg", "0", 0, 1, "Patches Crouch Flying Glitch.\n");
+Variable sar_patch_portal_sparks("sar_patch_portal_sparks", "0", 0, 1, "Attempts to patch portal sparking");
 Variable sar_prevent_ehm("sar_prevent_ehm", "0", 0, 1, "Prevents Entity Handle Misinterpretation (EHM) from happening.\n");
 Variable sar_disable_weapon_sway("sar_disable_weapon_sway", "0", 0, 1, "Disables the viewmodel lagging behind.\n");
 Variable sar_disable_viewmodel_shadows("sar_disable_viewmodel_shadows", "0", 0, 1, "Disables the shadows on the viewmodel.\n");
@@ -529,6 +530,17 @@ void Cheats::EnsureSlopeBoost(const CHLMoveData *move, void *player, CGameTrace 
 
 }
 
+void Cheats::EnsurePortalBumpedFromCorner(Vector &offset, const Vector &intersectionBumpDirection1, const Vector &intersectionBumpDirection2) {
+	if (!sar_patch_portal_sparks.GetBool()) {
+		return;
+	}
+
+	const float PORTAL_BUMP_FORGIVENESS = 2.0f;
+
+	offset += intersectionBumpDirection1 * PORTAL_BUMP_FORGIVENESS;
+	offset += intersectionBumpDirection2 * PORTAL_BUMP_FORGIVENESS;
+}
+
 void Cheats::CheckFloorReportals() {
 	bool enabled = sar_floor_reportals.GetBool();
 	if (enabled && (!g_floorReportalPatch || !g_floorReportalPatch->IsInit())) {
@@ -633,4 +645,80 @@ CON_COMMAND_F_COMPLETION(sar_set_promo_items_state, "sar_set_promo_items_state <
 	}
 	g_promoFlagsPatch->Restore();
 	g_promoFlagsPatch->Execute(&targetFlags, 1);
+}
+
+// TracePortalCorner patches
+Memory::Patch *g_TPC_angleTestIterationsPatch;
+Memory::Patch *g_TPC_distanceTestIterationsPatch;
+Memory::Patch *g_TPC_distanceTestComparisonPatch;
+bool g_TPC_patched = false;
+
+ON_INIT {
+	if (server->g_ServerGameDLL == nullptr) {
+		return;
+	}
+
+	auto TracePortalCorner = Memory::Scan(server->Name(), Offsets::TracePortalCorner);
+	if (TracePortalCorner == 0) {
+		return;
+	}
+
+	// Increasing hard-coded angle test iterations integer from 10 to 20 by replacing the value in the MOV instruction
+	g_TPC_angleTestIterationsPatch = new Memory::Patch();
+	auto angleTestIterationsAddr = TracePortalCorner + Offsets::TracePortalCorner_angleTestIterations;
+	if (*(int *)angleTestIterationsAddr == 0x0A) {
+		int patchValue = 0x14;
+		g_TPC_angleTestIterationsPatch->Execute((uintptr_t)angleTestIterationsAddr, (unsigned char *)&patchValue, 4);
+		g_TPC_angleTestIterationsPatch->Restore();
+	} else {
+		console->Warning("TracePortalCorner patch: Failed to patch angle test iterations at address %08X. Value was %08X\n", 
+			(uint32_t)angleTestIterationsAddr, *(int *)angleTestIterationsAddr);
+	}
+
+	// Increasing hard-coded distance test max iterations byte value from 100 to 20 by replacing the value in the MOV instruction.
+	// We need to lower it since old loop exit condition will be patched by comparison patch.
+	g_TPC_distanceTestIterationsPatch = new Memory::Patch();
+	auto distanceTestIterationsAddr = TracePortalCorner + Offsets::TracePortalCorner_distanceTestIterations;
+	if (*(char*)distanceTestIterationsAddr == 0x64) {
+		char patchValue = 0x14;
+		g_TPC_distanceTestIterationsPatch->Execute((uintptr_t)distanceTestIterationsAddr, (unsigned char *)&patchValue, 1);
+		g_TPC_distanceTestIterationsPatch->Restore();
+	} else {
+		console->Warning("TracePortalCorner patch: Failed to patch distance test iterations at address %08X. Value was %02X\n", 
+			(uint32_t)distanceTestIterationsAddr, *(char *)distanceTestIterationsAddr);
+	}
+
+	// Patching comparison method in distance binary search to ignore "(fBadLength - fGoodLength) >= kMaxDelta" condition.
+	// Done by replacing original "comiss xmm2, dword ptr" instruction with "comiss xmm1, xmm0", which takes advantage of
+	// the fact xmm1=fBadLength and xmm0=fGoodLength, and former is always larger than the latter 
+	// (unless equal, then it somehow got super precise anyway)
+	g_TPC_distanceTestComparisonPatch = new Memory::Patch();
+	auto distanceTestComparisonAddr = TracePortalCorner + Offsets::TracePortalCorner_distanceTestComparison;
+	if (*(unsigned char *)distanceTestComparisonAddr == 0x0F) {
+		unsigned char patchBytes[] = {0x0F, 0x2F, 0xC8, 0x90, 0x90, 0x90, 0x90};  // comiss xmm1, xmm0 + 4 NOPs
+		g_TPC_distanceTestComparisonPatch->Execute((uintptr_t)distanceTestComparisonAddr, patchBytes, sizeof(patchBytes));
+		g_TPC_distanceTestComparisonPatch->Restore();
+	} else {
+		console->Warning("TracePortalCorner patch: Failed to patch distance test comparison at address %08X. Value was %02X\n",
+			(uint32_t)distanceTestComparisonAddr, *(char *)distanceTestComparisonAddr);
+	}
+}
+
+ON_EVENT(PRE_TICK) {
+	bool shouldBePatched = sar_patch_portal_sparks.GetBool();
+	if (shouldBePatched == g_TPC_patched) {
+		return;
+	}
+
+	if (shouldBePatched) {
+		g_TPC_angleTestIterationsPatch->Execute();
+		g_TPC_distanceTestIterationsPatch->Execute();
+		g_TPC_distanceTestComparisonPatch->Execute();
+		g_TPC_patched = true;
+	} else {
+		g_TPC_angleTestIterationsPatch->Restore();
+		g_TPC_distanceTestIterationsPatch->Restore();
+		g_TPC_distanceTestComparisonPatch->Restore();
+		g_TPC_patched = false;
+	}
 }

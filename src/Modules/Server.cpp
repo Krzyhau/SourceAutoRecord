@@ -348,6 +348,19 @@ DETOUR_T(void, Server::ViewPunch, const QAngle &offset) {
 }
 Hook g_ViewPunch_Hook(&Server::ViewPunch_Hook);
 
+static Vector (*FindBumpVectorInCorner)(const Vector &, const Vector &, const Vector &, const Vector &, const Vector &, const Vector &, const Vector &, const Vector &);
+extern Hook FindBumpVectorInCorner_Hook;
+
+static Vector FindBumpVectorInCorner_Detour(const Vector &ptCorner1, const Vector &ptCorner2, const Vector &ptIntersectionPoint1, const Vector &ptIntersectionPoint2, const Vector &vIntersectionDirection1, const Vector &vIntersectionDirection2, const Vector &vIntersectionBumpDirection1, const Vector &vIntersectionBumpDirection2) {
+	FindBumpVectorInCorner_Hook.Disable();
+	auto result = FindBumpVectorInCorner(ptCorner1, ptCorner2, ptIntersectionPoint1, ptIntersectionPoint2, vIntersectionDirection1, vIntersectionDirection2, vIntersectionBumpDirection1, vIntersectionBumpDirection2);
+	FindBumpVectorInCorner_Hook.Enable();
+
+	Cheats::EnsurePortalBumpedFromCorner(result, vIntersectionBumpDirection1, vIntersectionBumpDirection2);
+	return result;
+}
+Hook FindBumpVectorInCorner_Hook(&FindBumpVectorInCorner_Detour);
+
 // CGameMovement::ProcessMovement
 DETOUR(Server::ProcessMovement, void *player, CMoveData *move) {
 	int slot = server->GetSplitScreenPlayerSlot(player);
@@ -948,6 +961,9 @@ bool Server::Init() {
 	FindClosestPassableSpace_Hook.SetFunc(FindClosestPassableSpace);
 
 	UTIL_GetCommandClientIndex = (decltype(UTIL_GetCommandClientIndex))Memory::Scan(this->Name(), Offsets::UTIL_GetCommandClientIndex);
+
+	FindBumpVectorInCorner = (decltype(FindBumpVectorInCorner))Memory::Scan(this->Name(), Offsets::FindBumpVectorInCorner);
+	FindBumpVectorInCorner_Hook.SetFunc(FindBumpVectorInCorner);
 
 	// a call to Plat_FloatTime in CGameMovement::CheckStuck
 	auto code = Memory::Scan(this->Name(), Offsets::CheckStuck_FloatTime);
