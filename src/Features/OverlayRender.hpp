@@ -26,6 +26,7 @@ struct RenderCallback {
 };
 
 typedef size_t MeshId;
+typedef size_t ImageOverlayId;
 
 namespace OverlayRender {
 	// INTERNAL FUNCTIONS - DO NOT USE
@@ -40,6 +41,18 @@ namespace OverlayRender {
 	void addTriangle(MeshId &mesh, Vector a, Vector b, Vector c, bool cull_back = false);
 	void addLine(MeshId &mesh, Vector a, Vector b);
 	void addQuad(MeshId &mesh, Vector a, Vector b, Vector c, Vector d, bool cull_back = false);
+	
+	// Additional modifiers for mesh rendering if you're feeling fancy
+	void attachMaterial(MeshId &mesh, IMaterial *material);
+	void attachUVs(MeshId &mesh, std::vector<Vector2<float>> uvs);
+
+	// Image overlays
+	ImageOverlayId createImageOverlay(int width, int height, uint8_t *texture_data);
+	void setImageOverlayLocation(ImageOverlayId id, Vector pos, QAngle ang, Vector scale);
+	void setImageOverlayPosition(ImageOverlayId id, Vector pos);
+	void setImageOverlayAngle(ImageOverlayId id, QAngle ang);
+	void setImageOverlayScale(ImageOverlayId id, Vector scale);
+	void destroyImageOverlay(ImageOverlayId id);
 
 	enum class TextAlign {
 		BOTTOM,    // the bottom center of the text block

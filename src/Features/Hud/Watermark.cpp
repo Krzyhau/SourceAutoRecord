@@ -2,7 +2,7 @@
 #include "Modules/Engine.hpp"
 #include "Version.hpp"
 
-#if defined(SAR_DEV_BUILD) && !defined(NO_DEV_WATERMARK)
+#if defined(SAR_DEV_BUILD) && !defined(NO_DEV_WATERMARK) && false
 
 #	include "Hud.hpp"
 #	include "Modules/Engine.hpp"

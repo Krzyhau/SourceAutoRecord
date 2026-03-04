@@ -90,6 +90,20 @@ RenderCallback RenderCallback::shade(Vector point, RenderCallback base) {
 	};
 }
 
+struct OverlayImage {
+	int width, height;
+	Vector position;
+	QAngle angle;
+	Vector scale;
+	ITexture *texture;
+	IMaterial *material;
+	std::string texture_name;
+	std::string material_name;
+};
+
+static std::vector<OverlayImage> g_images;
+static uint32_t g_curr_image_uuid;
+
 struct OverlayText {
 	Vector pos;
 	OverlayRender::TextAlign align;
@@ -110,6 +124,8 @@ struct OverlayMesh {
 	int num_points_in_pos;
 	std::vector<Vector> tri_verts;
 	std::vector<Vector> line_verts;
+	IMaterial *override_material;
+	std::vector<Vector2<float>> uvs;
 };
 
 static std::vector<OverlayMesh> g_meshes;
@@ -168,6 +184,22 @@ void OverlayRender::addQuad(MeshId &mesh, Vector a, Vector b, Vector c, Vector d
 	OverlayRender::addTriangle(mesh, a, b, c, cull_back);
 	OverlayRender::addTriangle(mesh, a, c, d, cull_back);
 }
+
+void OverlayRender::attachMaterial(MeshId &mesh, IMaterial *material) {
+	g_meshes[mesh].override_material = material;
+}
+
+void OverlayRender::attachUVs(MeshId &mesh, std::vector<Vector2<float>> uvs) {
+	if (uvs.size() != g_meshes[mesh].tri_verts.size()) {
+		return;
+	}
+
+	g_meshes[mesh].uvs.clear();
+	for (auto &uv : uvs) {
+		g_meshes[mesh].uvs.push_back(uv);
+	}
+}
+
 
 void OverlayRender::addBoxMesh(Vector origin, Vector mins, Vector maxs, QAngle ang, RenderCallback solid, RenderCallback wireframe) {
 	auto rot = Math::AngleMatrix(ang);
@@ -325,11 +357,27 @@ static void drawVerts(IMaterial *mat, bool lines, Vector *verts, int nverts, Col
 	mb.Draw();
 }
 
+static void drawVertsUv(IMaterial *mat, Vector *verts, Vector2<float> *uvs, int nverts, Color col) {
+	MeshBuilder mb(mat, PrimitiveType::TRIANGLES, nverts / 3);
+	for (int i = 0; i < nverts; ++i) {
+		mb.Position(verts[i]);
+		mb.TexCoord(0, uvs[i].x, uvs[i].y);
+		mb.Color(col);
+		mb.AdvanceVertex();
+	}
+	mb.Draw();
+}
+
 static void drawMesh(ViewSetup *setup, OverlayMesh &m, bool translucent) {
 	Color solid_color, wf_color;
 	bool solid_nodepth, wf_nodepth;
 	m.solid.cbk(setup, solid_color, solid_nodepth);
 	m.wireframe.cbk(setup, wf_color, wf_nodepth);
+
+	if (solid_color.a != 0 && m.override_material != nullptr) {
+		drawVertsUv(m.override_material, m.tri_verts.data(), m.uvs.data(), m.tri_verts.size(), solid_color);
+		return;
+	}
 
 	if (solid_color.a != 0 && (translucent ^ (solid_color.a == 255))) {
 		IMaterial *mat = solid_nodepth ?
@@ -493,6 +541,94 @@ static void drawText(ViewSetup *setup, OverlayText &t) {
 		top_center -= rotation * Vector{ 0, 0, draw_height };
 	}
 }
+
+ImageOverlayId OverlayRender::createImageOverlay(int width, int height, uint8_t *texture_data) {
+	ImageOverlayId id = g_images.size();
+	uint32_t uuid = g_curr_image_uuid++;
+
+	OverlayImage img;
+	img.position = {0, 0, 0};
+	img.angle = {0, 0, 0};
+	img.scale = {1, 1, 1};
+	img.width = width;
+	img.height = height;
+	img.texture_name = "_SAR_ImageOverlayTex" + std::to_string(uuid);
+	img.texture = materialSystem->CreateTexture(img.texture_name.c_str(), width, height, texture_data);
+	KeyValues *kv = new KeyValues("unlitgeneric");
+	kv->SetInt("$vertexcolor", 1);
+	kv->SetInt("$vertexalpha", 1);
+	kv->SetInt("$translucent", 1);
+	kv->SetString("$basetexture", img.texture->GetName());
+	img.material_name = "_SAR_ImageOverlayMat" + std::to_string(uuid);
+	img.material = createMaterial(kv, img.material_name.c_str());
+	g_images.push_back(img);
+
+	return id;
+}
+
+void OverlayRender::setImageOverlayLocation(ImageOverlayId id, Vector pos, QAngle ang, Vector scale) {
+	if (id >= g_images.size()) return;
+	g_images[id].position = pos;
+	g_images[id].angle = ang;
+	g_images[id].scale = scale;
+}
+
+void OverlayRender::setImageOverlayPosition(ImageOverlayId id, Vector pos) {
+	if (id >= g_images.size()) return;
+	g_images[id].position = pos;
+}
+
+void OverlayRender::setImageOverlayAngle(ImageOverlayId id, QAngle ang) {
+	if (id >= g_images.size()) return;
+	g_images[id].angle = ang;
+}
+
+void OverlayRender::setImageOverlayScale(ImageOverlayId id, Vector scale) {
+	if (id >= g_images.size()) return;
+	g_images[id].scale = scale;
+}
+
+void OverlayRender::destroyImageOverlay(ImageOverlayId id) {
+	if (id >= g_images.size()) return;
+	auto &img = g_images[id];
+	destroyMaterial(img.material);
+	materialSystem->DestroyTexture(img.texture);
+	g_images.erase(g_images.begin() + id);
+}
+
+static void drawImage(ImageOverlayId id) {
+	if (id >= g_images.size()) return;
+	auto &img = g_images[id];
+
+	auto mesh = OverlayRender::createMesh(RenderCallback::constant({255, 255, 255, 255}), RenderCallback::none);
+	OverlayRender::attachMaterial(mesh, img.material);
+
+	Vector image_forward, image_right, image_up;
+	Math::AngleVectors(img.angle, &image_forward, &image_right, &image_up);
+
+	Vector half_right = image_right * (img.width * img.scale.x / 2.0f);
+	Vector half_up = image_up * (img.height * img.scale.y / 2.0f);
+
+	Vector d1 = img.position - half_right - half_up;
+	Vector d2 = img.position + half_right - half_up;
+	Vector d3 = img.position + half_right + half_up;
+	Vector d4 = img.position - half_right + half_up;
+
+	OverlayRender::addQuad(mesh, d1, d2, d3, d4, false);
+	OverlayRender::attachUVs(mesh, {
+		{1, 1}, {0, 1}, {0, 0}, 
+		{1, 1}, {0, 0}, {0, 1},
+		{1, 1}, {0, 0}, {1, 0},
+		{1, 1}, {1, 0}, {0, 0},
+	});
+}
+
+ON_EVENT(RENDER) {
+	for (size_t i = 0; i < g_images.size(); ++i) {
+		drawImage(i);
+	}
+}
+
 
 void OverlayRender::drawOpaques(void *viewrender) {
 	// CRendering3dView inherits CViewSetup! this is handy

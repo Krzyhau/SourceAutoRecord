@@ -1,0 +1,12 @@
+#chat_box {
+  display:flex;
+  flex-direction:column;
+  align-items: flex-start;
+  text-shadow: 0 0 1px #000,0 0 1px #000,0 0 1px #000,0 0 1px #000,0 0 1px #000,0 0 1px #000,0 0 1px #000,0 0 1px #000,0 0 1px #000,0 0 1px #000,0 0 1px #000,0 0 1px #000,0 0 1px #000,0 0 1px #000,0 0 1px #000,0 0 1px #000;
+  max-width: 300px;
+}
+
+.chat_line{
+    padding-left: 2px;
+    padding-right: 2px;
+}
