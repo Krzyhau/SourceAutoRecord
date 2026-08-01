@@ -385,7 +385,8 @@ OFFSET_DEFAULT(say_callback_insn, 52, 55)
 OFFSET_DEFAULT(portalsThruPortals, 391, 388)
 OFFSET_DEFAULT(portalsThruPortalsValOn, 0x00, 0x82)
 
-OFFSET_DEFAULT(TracePortalCorner_angleTestIterations, 0xA24, 0x0) // TODO: Linux
+OFFSET_DEFAULT(TracePortalCorner_angleTopRange, 0xA18, 0x0)  // TODO: Linux
+OFFSET_DEFAULT(TracePortalCorner_angleTestIterations, 0xA24, 0x0)  // TODO: Linux
 OFFSET_DEFAULT(TracePortalCorner_distanceTestIterations, 0x6F4, 0x0)
 OFFSET_DEFAULT(TracePortalCorner_distanceTestComparison, 0x7E7, 0x0)
 OFFSET_DEFAULT(TracePortalCorner_softBumpReset, 0xD31, 0x0)

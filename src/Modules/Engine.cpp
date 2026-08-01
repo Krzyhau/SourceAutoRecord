@@ -65,6 +65,7 @@ int g_coop_pausable = -1;
 REDECL(Engine::Disconnect);
 REDECL(Engine::SetSignonState);
 REDECL(Engine::ClientCommandKeyValues);
+REDECL(Engine::TraceRayD);
 #ifndef _WIN32
 REDECL(Engine::GetMouseDelta);
 #endif
@@ -356,6 +357,38 @@ DETOUR_COMMAND(Engine::changelevel2_command) {
 DETOUR(Engine::ClientCommandKeyValues, void* pEdict, KeyValues* pKeyValues) {
 	AchievementTracker::CheckKeyValuesForAchievement(pKeyValues);
 	return Engine::ClientCommandKeyValues(thisptr, pEdict, pKeyValues);
+}
+
+DETOUR(Engine::TraceRayD, const Ray_t& ray, unsigned int fMask, ITraceFilter* pTraceFilter, CGameTrace* pTrace) {
+	auto result = Engine::TraceRayD(thisptr, ray, fMask, pTraceFilter, pTrace);
+
+	if (DEBUG_createTraceLines) {
+
+		auto startPos = ray.m_Start;
+		auto endPos = ray.m_Start + ray.m_Delta;
+
+		if (pTrace->startsolid) {
+			auto leftSolid = startPos + ray.m_Delta * pTrace->fractionleftsolid;
+			g_drawlines.push_back({
+				startPos, leftSolid, {255, 128, 0},
+			});
+			startPos = leftSolid;
+		}
+
+		g_drawlines.push_back({
+			startPos,
+			pTrace->endpos,
+			{0,128,255},
+		});
+
+		g_drawlines.push_back({
+			pTrace->endpos,
+			endPos,
+			{255, 64, 64},
+		});
+	}
+
+	return result;
 }
 
 #ifndef _WIN32
@@ -1020,6 +1053,7 @@ bool Engine::Init() {
 
 		if (this->engineTrace = Interface::Create(this->Name(), "EngineTraceServer004")) {
 			this->TraceRay = this->engineTrace->Original<_TraceRay>(Offsets::TraceRay);
+			this->engineTrace->Hook(Engine::TraceRayD_Hook, Engine::TraceRayD, Offsets::TraceRay);
 			this->PointOutsideWorld = this->engineTrace->Original<_PointOutsideWorld>(Offsets::TraceRay + 14);
 		}
 

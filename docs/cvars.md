@@ -22,6 +22,7 @@
 |cl_quickhudrightcolor_r|111|Changes the color of the right quickhud.|
 |cond|cmd|cond \<condition> \<command> [args]... - runs a command only if a given condition is met|
 |conds|cmd|conds [\<condition> \<command>]... [else] - runs the first command which has a satisfied condition|
+|create_portal_traces|cmd|create_portal_traces - OOOO|
 |ghost_chat|cmd|ghost_chat - open the chat HUD for messaging other players|
 |ghost_connect|cmd|ghost_connect \<ip address> \<port> - connect to the server<br>ex: 'localhost 53000' - '127.0.0.1 53000' - '89.10.20.20 53000'.|
 |ghost_debug|cmd|ghost_debug - output a fuckton of debug info about network ghosts|
@@ -431,6 +432,8 @@
 |sar_patch_cfg|0|Patches Crouch Flying Glitch.|
 |sar_patch_major_angle_decay|0|Patches major pitch angle decay. Requires cheats.|
 |sar_patch_minor_angle_decay|0|Patches minor pitch angle decay present on Windows version of the game.|
+|sar_patch_portal_sparks_forgiveness|0|Attempts to patch portal sparking|
+|sar_patch_portal_sparks_precision|0|Attempts to patch portal sparking|
 |sar_patch_small_angle_decay|0|Patches small angle decay (not minor decay).|
 |sar_patch_viewcontrol|1|Disable camera controllers before changing levels to prevent visual glitches.|
 |sar_pause_at|-1|Pause at the specified tick. -1 to deactivate it.|

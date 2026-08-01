@@ -172,6 +172,8 @@ public:
 	// CClientState::Disconnect
 	DECL_DETOUR(Disconnect, bool bShowMainMenu);
 
+	DECL_DETOUR(TraceRayD, const Ray_t &ray, unsigned int fMask, ITraceFilter *pTraceFilter, CGameTrace *pTrace);
+
 	// CClientState::SetSignonState
 	DECL_DETOUR(SetSignonState, int state, int count, void *unk);
 

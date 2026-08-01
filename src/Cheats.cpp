@@ -24,6 +24,8 @@
 #include "Offsets.hpp"
 
 #include <cstring>
+#include <Features/EntityList.hpp>
+#include <Features/Camera.hpp>
 
 Variable sar_autorecord("sar_autorecord", "0", -1, 1, "Enables or disables automatic demo recording.\n");
 Variable sar_autojump("sar_autojump", "0", "Enables automatic jumping on the server.\n");
@@ -47,7 +49,8 @@ Variable sar_show_entinp("sar_show_entinp", "0", "Print all entity inputs to con
 Variable sar_force_qc("sar_force_qc", "0", 0, 1, "When ducking, forces view offset to always be at standing height. Requires sv_cheats to work.\n");
 Variable sar_patch_bhop("sar_patch_bhop", "0", 0, 1, "Patches bhop by limiting wish direction if your velocity is too high.\n");
 Variable sar_patch_cfg("sar_patch_cfg", "0", 0, 1, "Patches Crouch Flying Glitch.\n");
-Variable sar_patch_portal_sparks("sar_patch_portal_sparks", "0", 0, 1, "Attempts to patch portal sparking");
+Variable sar_patch_portal_sparks_forgiveness("sar_patch_portal_sparks_forgiveness", "0", 0, 1, "Attempts to patch portal sparking");
+Variable sar_patch_portal_sparks_precision("sar_patch_portal_sparks_precision", "0", 0, 1, "Attempts to patch portal sparking");
 Variable sar_prevent_ehm("sar_prevent_ehm", "0", 0, 1, "Prevents Entity Handle Misinterpretation (EHM) from happening.\n");
 Variable sar_disable_weapon_sway("sar_disable_weapon_sway", "0", 0, 1, "Disables the viewmodel lagging behind.\n");
 Variable sar_disable_viewmodel_shadows("sar_disable_viewmodel_shadows", "0", 0, 1, "Disables the shadows on the viewmodel.\n");
@@ -65,6 +68,8 @@ Variable ui_pvplobby_show_offline;
 Variable mm_session_sys_delay_create_host;
 Variable hide_gun_when_holding;
 Variable r_flashlightbrightness;
+
+bool DEBUG_createTraceLines = false;
 
 // TSP only
 void IN_BhopDown(const CCommand& args) {
@@ -202,11 +207,8 @@ CON_COMMAND(sar_clear_lines, "sar_clear_lines - clears all active drawline overl
 	}
 }
 
-struct DrawLineInfo {
-	Vector start, end;
-	Color col;
-};
-static std::vector<DrawLineInfo> g_drawlines;
+
+std::vector<DrawLineInfo> g_drawlines;
 
 CON_COMMAND(sar_drawline, "sar_drawline <x> <y> <z> <x> <y> <z> [r] [g] [b] - overlay a line in the world\n") {
 	if (args.ArgC() != 7 && args.ArgC() != 10) {
@@ -531,7 +533,7 @@ void Cheats::EnsureSlopeBoost(const CHLMoveData *move, void *player, CGameTrace 
 }
 
 void Cheats::EnsurePortalBumpedFromCorner(Vector &offset, const Vector &intersectionBumpDirection1, const Vector &intersectionBumpDirection2) {
-	if (!sar_patch_portal_sparks.GetBool()) {
+	if (!sar_patch_portal_sparks_forgiveness.GetBool()) {
 		return;
 	}
 
@@ -648,6 +650,7 @@ CON_COMMAND_F_COMPLETION(sar_set_promo_items_state, "sar_set_promo_items_state <
 }
 
 // TracePortalCorner patches
+Memory::Patch *g_TPC_angleTopRangePatch;
 Memory::Patch *g_TPC_angleTestIterationsPatch;
 Memory::Patch *g_TPC_distanceTestIterationsPatch;
 Memory::Patch *g_TPC_distanceTestComparisonPatch;
@@ -661,6 +664,19 @@ ON_INIT {
 	auto TracePortalCorner = Memory::Scan(server->Name(), Offsets::TracePortalCorner);
 	if (TracePortalCorner == 0) {
 		return;
+	}
+
+	// Changing hard-coded top range angle from 90 to PI by replacing the address in the MOVSS instruction. This has two purposes:
+	// it changes invalid degrees to valid radians, and increases starting intended range by 2 to handle corner cases properly.
+	g_TPC_angleTopRangePatch = new Memory::Patch();
+	auto angleTopRangeAddr = TracePortalCorner + Offsets::TracePortalCorner_angleTopRange;
+	if (**(float**)angleTopRangeAddr == 90.0f) {
+		static float newTopRange = M_PI;
+		float *patchValue = &newTopRange;
+		g_TPC_angleTopRangePatch->Execute((uintptr_t)angleTopRangeAddr, (unsigned char *)&patchValue, 4);
+		g_TPC_angleTopRangePatch->Restore();
+	} else {
+		console->Warning("TracePortalCorner patch: Failed to patch angle top range at address %08X. Value was %08X\n", (uint32_t)angleTopRangeAddr, **(float **)angleTopRangeAddr);
 	}
 
 	// Increasing hard-coded angle test iterations integer from 10 to 20 by replacing the value in the MOV instruction
@@ -705,20 +721,63 @@ ON_INIT {
 }
 
 ON_EVENT(PRE_TICK) {
-	bool shouldBePatched = sar_patch_portal_sparks.GetBool();
+	bool shouldBePatched = sar_patch_portal_sparks_precision.GetBool();
 	if (shouldBePatched == g_TPC_patched) {
 		return;
 	}
 
 	if (shouldBePatched) {
+		g_TPC_angleTopRangePatch->Execute();
 		g_TPC_angleTestIterationsPatch->Execute();
 		g_TPC_distanceTestIterationsPatch->Execute();
 		g_TPC_distanceTestComparisonPatch->Execute();
 		g_TPC_patched = true;
 	} else {
+		g_TPC_angleTopRangePatch->Restore();
 		g_TPC_angleTestIterationsPatch->Restore();
 		g_TPC_distanceTestIterationsPatch->Restore();
 		g_TPC_distanceTestComparisonPatch->Restore();
 		g_TPC_patched = false;
 	}
+}
+
+
+CON_COMMAND(create_portal_traces, "create_portal_traces - OOOO\n") {
+	DEBUG_createTraceLines = true;
+
+	TracePortalPlacementInfo_t g_bluePlacementInfo;
+	void *player = server->GetPlayer(GET_SLOT() + 1);
+
+	if (player == nullptr || (int)player == -1)
+		return;
+
+	Vector camPos;
+	QAngle angle;
+	camera->GetEyePos<true>(GET_SLOT(), camPos, angle);
+
+	float X = DEG2RAD(angle.x), Y = DEG2RAD(angle.y);
+	auto cosX = std::cos(X), cosY = std::cos(Y);
+	auto sinX = std::sin(X), sinY = std::sin(Y);
+
+	Vector dir(cosY * cosX, sinY * cosX, -sinX);
+
+	// Get all the stuffs
+	uintptr_t portalgun = (uintptr_t)entityList->LookupEntity(SE(player)->active_weapon());
+	bool g_hasPortalGun = !!portalgun && entityList->IsPortalGun(SE(player)->active_weapon());
+	if (!g_hasPortalGun)
+		return;
+
+	uint8_t linkage = SE(portalgun)->field<unsigned char>("m_iPortalLinkageGroupID");
+	auto m_hPrimaryPortal = SE(portalgun)->field<CBaseHandle>("m_hPrimaryPortal");
+	auto bluePortal = (uintptr_t)entityList->LookupEntity(m_hPrimaryPortal);
+
+	if (!bluePortal) {
+		// spawn the portal
+		bluePortal = server->FindPortal(linkage, false, true);
+		SE(portalgun)->field<CBaseHandle>("m_hPrimaryPortal") = ((IHandleEntity *)bluePortal)->GetRefEHandle();
+	}
+
+	server->TraceFirePortal(portalgun, camPos, dir, false, 2, g_bluePlacementInfo);
+
+	DEBUG_createTraceLines = false;
 }

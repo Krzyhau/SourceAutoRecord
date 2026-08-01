@@ -53,3 +53,12 @@ extern Variable r_flashlightbrightness;
 extern Command sar_togglewait;
 
 extern Memory::Patch *g_promoFlagsPatch;
+
+extern bool DEBUG_createTraceLines;
+
+struct DrawLineInfo {
+	Vector start, end;
+	Color col;
+};
+
+extern std::vector<DrawLineInfo> g_drawlines;
