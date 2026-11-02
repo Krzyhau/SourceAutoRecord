@@ -83,6 +83,7 @@ REDECL(Server::ApplyGameSettings);
 REDECL(Server::OnRemoveEntity);
 REDECL(Server::PlayerRunCommand);
 REDECL(Server::ViewPunch);
+REDECL(Server::HandlePortalling);
 REDECL(Server::IsInPVS);
 REDECL(Server::ProcessMovement);
 REDECL(Server::GetPlayerViewOffset);
@@ -103,6 +104,20 @@ SMDECL(Server::GetEntityName, char *, m_iName);
 SMDECL(Server::GetEntityClassName, char *, m_iClassname);
 SMDECL(Server::GetPlayerState, CPlayerState, pl);
 SMDECL(Server::GetStats, PortalPlayerStatistics_t, m_StatsThisLevel);
+
+static void uber_clip_debug_print(CMoveData* move, const char* name) {
+	if (!uber_clip_debug.GetBool()) {
+		return;
+	}
+	auto pos = move->m_vecAbsOrigin;
+	auto vel = move->m_vecVelocity;
+	console->Print("%s\n", name);
+	console->Print("  pos: %.6f %.6f %.6f\n", pos.x, pos.y, pos.z);
+	console->Print("  vel: %.6f %.6f %.6f\n", vel.x, vel.y, vel.z);
+	console->Print("  ducked: %s\n", server->GetPlayer(GET_SLOT() + 1)->ducked() ? "yes" : "no");
+	console->Print("  grounded: %s\n", server->GetPlayer(GET_SLOT() + 1)->ground_entity() ? "yes" : "no");
+	console->Print("  implicit step speed: %.6f\n", server->GetPlayer(GET_SLOT() + 1)->fieldOff<float>("m_flUseKeyCooldownTime", 8));
+}
 
 ServerEnt *Server::GetPlayer(int index) {
 	if (!this->UTIL_PlayerByIndex) return nullptr;
@@ -307,6 +322,22 @@ DETOUR(Server::PlayerRunCommand, CUserCmd *cmd, void *moveHelper) {
 }
 Hook g_playerRunCommandHook(&Server::PlayerRunCommand_Hook);
 
+extern Hook g_HandlePortalling_Hook;
+DETOUR(Server::HandlePortalling) {
+	auto mv = *reinterpret_cast<CHLMoveData **>((uintptr_t)thisptr + Offsets::mv);
+
+	uber_clip_debug_print(mv, "pre-HandlePortalling");
+
+	g_HandlePortalling_Hook.Disable();
+	auto result = Server::HandlePortalling(thisptr);
+	g_HandlePortalling_Hook.Enable();
+
+	uber_clip_debug_print(mv, "post-HandlePortalling");
+
+	return result;
+}
+Hook g_HandlePortalling_Hook(&Server::HandlePortalling_Hook);
+
 static bool (*UTIL_FindClosestPassableSpace)(const Vector &, const Vector &, const Vector &, unsigned, Vector &, int, FcpsTraceAdapter *);
 extern Hook UTIL_FindClosestPassableSpace_Hook;
 static bool UTIL_FindClosestPassableSpace_Detour(const Vector &center, const Vector &extents, const Vector &ind_push, unsigned iterations, Vector &center_out, int axis_restriction_flags, FcpsTraceAdapter *trace_adapter) {
@@ -354,7 +385,11 @@ DETOUR(Server::ProcessMovement, void *player, CMoveData *move) {
 	bool grounded = SE(player)->ground_entity();
 	Event::Trigger<Event::PROCESS_MOVEMENT>({ slot, true, player, move, nullptr, grounded });
 
+	uber_clip_debug_print(move, "pre-ProcessMovement");
+
 	auto res = Server::ProcessMovement(thisptr, player, move);
+
+	uber_clip_debug_print(move, "post-ProcessMovement");
 
 	playerTrace->TweakLatestEyeOffsetForPortalShot(move, slot, false);
 
@@ -967,6 +1002,9 @@ bool Server::Init() {
 	ViewPunch = (decltype(ViewPunch))Memory::Scan(this->Name(), Offsets::ViewPunch);
 
 	g_ViewPunch_Hook.SetFunc(ViewPunch);
+
+	HandlePortalling = (decltype(HandlePortalling))Memory::Scan(this->Name(), Offsets::HandlePortalling);
+	g_HandlePortalling_Hook.SetFunc(HandlePortalling);
 
 	// fcps fuckery
 	UTIL_FindClosestPassableSpace = (decltype(UTIL_FindClosestPassableSpace))Memory::Scan(this->Name(), Offsets::UTIL_FindClosestPassableSpace);

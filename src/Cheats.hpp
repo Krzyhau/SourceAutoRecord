@@ -38,6 +38,7 @@ extern Variable sar_disable_viewmodel_shadows;
 extern Variable sar_floor_reportals;
 extern Variable sar_loads_coop_dots;
 extern Variable sar_disable_autograb;
+extern Variable uber_clip_debug;
 
 extern Variable sv_laser_cube_autoaim;
 extern Variable ui_loadingscreen_transition_time;

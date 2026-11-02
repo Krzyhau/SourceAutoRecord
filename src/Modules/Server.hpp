@@ -85,6 +85,8 @@ public:
 	// CBasePlayer::ViewPunch
 	DECL_DETOUR_T(void, ViewPunch, const QAngle &offset);
 
+	DECL_DETOUR(HandlePortalling);
+
 	// CServerNetworkProperty::IsInPVS
 	DECL_DETOUR_T(bool, IsInPVS, void *info);
 
